@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>儿童图书馆 FMEA 风险评估系统</title>
+
+<!-- Vue -->
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+
+<!-- Tailwind -->
+<script src="https://cdn.tailwindcss.com"></script>
+
+<!-- Excel -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+
+body{
+    font-family:'Inter','Noto Sans SC',sans-serif;
+    background:#f5f7fb;
+    color:#1f2937;
+}
+
+.fade{
+    transition:all .25s ease;
+}
+
+.score-card{
+    border:1px solid #d1d5db;
+    background:white;
+    border-radius:18px;
+    min-height:110px;
+    cursor:pointer;
+    transition:all .2s ease;
+}
+
+.score-card:hover{
+    border-color:#94a3b8;
+    transform:translateY(-2px);
+}
+
+.score-active{
+    border:2px solid #6366f1;
+    background:#eef2ff;
+    box-shadow:0 0 0 4px rgba(99,102,241,.08);
+}
+
+.section-card{
+    background:white;
+    border-radius:24px;
+    border:1px solid #e5e7eb;
+    box-shadow:0 6px 18px rgba(0,0,0,.04);
+}
+
+.badge-low{
+    background:#dcfce7;
+    color:#166534;
+}
+
+.badge-mid{
+    background:#fef3c7;
+    color:#92400e;
+}
+
+.badge-high{
+    background:#fee2e2;
+    color:#991b1b;
+}
+
+.table-cell{
+    border:1px solid #e5e7eb;
+    padding:12px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="app" class="max-w-7xl mx-auto px-4 md:px-8 py-8">
+
+<!-- Header -->
+<div class="mb-10">
+
+<div class="flex items-center gap-4 mb-4">
+
+<div class="w-14 h-14 rounded-2xl bg-indigo-600 text-white flex items-center justify-center text-2xl font-bold">
+F
+</div>
+
+<div>
+<h1 class="text-3xl md:text-5xl font-bold tracking-tight">
+儿童图书馆 FMEA 风险评估系统
+</h1>
+
+<p class="text-gray-500 mt-2">
+Children Library Service Design Failure Mode and Effects Analysis
+</p>
+</div>
+
+</div>
+
+<div class="section-card p-6 leading-8 text-gray-700">
+
+<p class="mb-4">
+尊敬的各位老师、专家：
+您好！本研究旨在通过 FMEA（Failure Mode and Effects Analysis，潜在失效模式及后果分析）
+方法，对儿童图书馆服务触点中的潜在风险进行系统评估。
+</p>
+
+<p class="mb-4">
+请依据您的专业经验，对各项失效模式从：
+<strong>严重度（S）</strong>、
+<strong>发生度（O）</strong>、
+<strong>探测度（D）</strong>
+三个维度进行评分。
+</p>
+
+<div class="bg-gray-50 border rounded-2xl p-5 text-center text-2xl font-semibold">
+RPN = S × O × D
+</div>
+
+</div>
+
+</div>
+
+<!-- 等级说明 -->
+<div class="section-card p-6 mb-10">
+
+<h2 class="text-2xl font-bold mb-6">
+FMEA 评分等级说明
+</h2>
+
+<div class="overflow-x-auto">
+
+<table class="w-full border-collapse">
+
+<thead>
+<tr class="bg-gray-100">
+<th class="table-cell">等级</th>
+<th class="table-cell">严重度（Severity）</th>
+<th class="table-cell">发生度（Occurrence）</th>
+<th class="table-cell">探测度（Detection）</th>
+</tr>
+</thead>
+
+<tbody>
+
+<tr v-for="item in levels">
+<td class="table-cell text-center font-bold">{{item.score}}</td>
+<td class="table-cell">{{item.s}}</td>
+<td class="table-cell">{{item.o}}</td>
+<td class="table-cell">{{item.d}}</td>
+</tr>
+
+</tbody>
+
+</table>
+
+</div>
+
+</div>
+
+<!-- 问卷 -->
+<div
+v-for="(q,index) in questions"
+:key="index"
+class="section-card p-6 mb-10">
+
+<div class="flex flex-col lg:flex-row lg:justify-between gap-6 mb-8">
+
+<div class="flex-1">
+
+<div class="text-sm text-gray-400 mb-2">
+失效模式 {{index+1}}
+</div>
+
+<h2 class="text-2xl font-bold mb-3 leading-relaxed">
+{{q.title}}
+</h2>
+
+<div class="text-gray-600 leading-7">
+<strong>失效影响：</strong>{{q.effect}}
+</div>
+
+</div>
+
+<div class="min-w-[180px]">
+
+<div class="text-sm text-gray-500 mb-2">
+风险优先数（RPN）
+</div>
+
+<div
+class="text-4xl font-bold rounded-2xl px-6 py-5 text-center"
+:class="riskClass(calcRPN(q))">
+
+{{calcRPN(q)}}
+
+</div>
+
+</div>
+
+</div>
+
+<!-- S -->
+<div class="mb-10">
+
+<div class="flex items-center gap-3 mb-5">
+
+<div class="w-10 h-10 rounded-full bg-red-500 text-white flex items-center justify-center font-bold">
+S
+</div>
+
+<div>
+<div class="text-3xl font-bold">
+严重度（Severity）
+</div>
+
+<div class="text-gray-500">
+评估失效模式造成影响的严重程度。
+</div>
+</div>
+
+</div>
+
+<div class="grid grid-cols-2 md:grid-cols-5 lg:grid-cols-10 gap-3">
+
+<div
+v-for="level in levels"
+@click="q.s=level.score"
+class="score-card flex flex-col items-center justify-center p-3"
+:class="q.s===level.score ? 'score-active':''">
+
+<div class="text-4xl font-bold mb-2">
+{{level.score}}
+</div>
+
+<div class="text-sm text-center">
+{{level.s}}
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+<!-- O -->
+<div class="mb-10">
+
+<div class="flex items-center gap-3 mb-5">
+
+<div class="w-10 h-10 rounded-full bg-orange-500 text-white flex items-center justify-center font-bold">
+O
+</div>
+
+<div>
+<div class="text-3xl font-bold">
+发生度（Occurrence）
+</div>
+
+<div class="text-gray-500">
+评估失效模式出现的频率。
+</div>
+</div>
+
+</div>
+
+<div class="grid grid-cols-2 md:grid-cols-5 lg:grid-cols-10 gap-3">
+
+<div
+v-for="level in levels"
+@click="q.o=level.score"
+class="score-card flex flex-col items-center justify-center p-3"
+:class="q.o===level.score ? 'score-active':''">
+
+<div class="text-4xl font-bold mb-2">
+{{level.score}}
+</div>
+
+<div class="text-sm text-center">
+{{level.o}}
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+<!-- D -->
+<div class="mb-4">
+
+<div class="flex items-center gap-3 mb-5">
+
+<div class="w-10 h-10 rounded-full bg-blue-500 text-white flex items-center justify-center font-bold">
+D
+</div>
+
+<div>
+<div class="text-3xl font-bold">
+探测度（Detection）
+</div>
+
+<div class="text-gray-500">
+评估问题在发生前被发现的难易程度。
+</div>
+</div>
+
+</div>
+
+<div class="grid grid-cols-2 md:grid-cols-5 lg:grid-cols-10 gap-3">
+
+<div
+v-for="level in levels"
+@click="q.d=level.score"
+class="score-card flex flex-col items-center justify-center p-3"
+:class="q.d===level.score ? 'score-active':''">
+
+<div class="text-4xl font-bold mb-2">
+{{level.score}}
+</div>
+
+<div class="text-sm text-center">
+{{level.d}}
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+<!-- 开放建议 -->
+<div class="section-card p-8 mb-10">
+
+<h2 class="text-3xl font-bold mb-5">
+开放建议题
+</h2>
+
+<p class="text-gray-600 mb-5 leading-7">
+除上述风险外，您认为儿童图书馆在空间环境、数字交互、安全管理、
+阅读服务、儿童心理体验、无障碍设计等方面，还可能存在哪些潜在失效模式？
+请结合您的专业经验提出建议。
+</p>
+
+<textarea
+v-model="suggestion"
+rows="7"
+class="w-full border border-gray-300 rounded-2xl p-5 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+placeholder="请输入您的建议..."></textarea>
+
+</div>
+
+<!-- 风险统计 -->
+<div class="section-card p-8 mb-10">
+
+<h2 class="text-3xl font-bold mb-6">
+风险统计
+</h2>
+
+<div class="grid md:grid-cols-3 gap-5">
+
+<div class="border rounded-2xl p-6">
+<div class="text-gray-500 mb-2">低风险</div>
+<div class="text-5xl font-bold text-green-600">
+{{lowRisk}}
+</div>
+</div>
+
+<div class="border rounded-2xl p-6">
+<div class="text-gray-500 mb-2">中风险</div>
+<div class="text-5xl font-bold text-yellow-600">
+{{midRisk}}
+</div>
+</div>
+
+<div class="border rounded-2xl p-6">
+<div class="text-gray-500 mb-2">高风险</div>
+<div class="text-5xl font-bold text-red-600">
+{{highRisk}}
+</div>
+</div>
+
+</div>
+
+</div>
+
+<!-- 导出 -->
+<div class="text-center pb-20">
+
+<button
+@click="exportExcel"
+class="bg-indigo-600 hover:bg-indigo-700 transition text-white px-10 py-5 rounded-2xl text-xl font-semibold shadow-lg">
+
+导出 Excel 数据
+
+</button>
+
+</div>
+
+</div>
+
+<script>
+
+const {createApp}=Vue
+
+createApp({
+
+data(){
+
+return{
+
+suggestion:'',
+
+levels:[
+
+{score:1,s:'无',o:'几乎不发生',d:'完全确定'},
+{score:2,s:'很轻微',o:'不太可能发生',d:'很容易探测'},
+{score:3,s:'轻微',o:'极少发生',d:'容易探测'},
+{score:4,s:'较低',o:'很少发生',d:'较易探测'},
+{score:5,s:'中等',o:'时有发生',d:'中等可探测'},
+{score:6,s:'较高',o:'偶尔频繁',d:'较难探测'},
+{score:7,s:'高',o:'经常发生',d:'难探测'},
+{score:8,s:'非常高',o:'频繁',d:'极难探测'},
+{score:9,s:'灾难性但有预警',o:'非常频繁',d:'几乎不确定'},
+{score:10,s:'灾难性且无预警',o:'几乎每次都会发生',d:'完全不确定'}
+
+],
+
+questions:[
+
+{
+title:'线上预约界面信息架构复杂',
+effect:'家长无法快速获取入馆信息，导致现场无法入馆',
+s:5,o:5,d:5
+},
+
+{
+title:'线上读书证注册流程冗长',
+effect:'家长在注册中途放弃操作',
+s:5,o:5,d:5
+},
+
+{
+title:'入馆闸机感应异常',
+effect:'儿童被夹伤或通行受阻',
+s:5,o:5,d:5
+},
+
+{
+title:'接待台人体工学设计不足',
+effect:'儿童无法正常使用并存在碰撞风险',
+s:5,o:5,d:5
+},
+
+{
+title:'馆员服务态度过于生硬',
+effect:'儿童产生心理压力与畏惧感',
+s:5,o:5,d:5
+},
+
+{
+title:'大厅空间拥挤与噪音过大',
+effect:'用户整体体验下降',
+s:5,o:5,d:5
+},
+
+{
+title:'空间导视系统复杂',
+effect:'儿童无法独立找到目标区域',
+s:5,o:5,d:5
+},
+
+{
+title:'图书标签可视化程度不足',
+effect:'儿童无法自主寻找图书',
+s:5,o:5,d:5
+},
+
+{
+title:'检索机导航层级过深',
+effect:'用户放弃使用电子资源',
+s:5,o:5,d:5
+},
+
+{
+title:'志愿者服务引导错误',
+effect:'用户获得错误信息',
+s:5,o:5,d:5
+},
+
+{
+title:'书架高度未适配儿童身高',
+effect:'儿童攀爬导致跌落风险',
+s:5,o:5,d:5
+},
+
+{
+title:'共读座椅尺寸适配性差',
+effect:'儿童阅读姿势不舒适',
+s:5,o:5,d:5
+},
+
+{
+title:'数字交互界面反馈不明确',
+effect:'数字资源使用效率降低',
+s:5,o:5,d:5
+},
+
+{
+title:'活动室动线交叉拥堵',
+effect:'活动体验下降并存在安全风险',
+s:5,o:5,d:5
+},
+
+{
+title:'活动导师专业能力不足',
+effect:'活动内容质量较低',
+s:5,o:5,d:5
+},
+
+{
+title:'休息区视线遮挡严重',
+effect:'家长无法观察儿童动态',
+s:5,o:5,d:5
+},
+
+{
+title:'互动区域噪音控制不足',
+effect:'公共秩序受到干扰',
+s:5,o:5,d:5
+},
+
+{
+title:'自助借还机操作认知负担高',
+effect:'儿童与老人容易误操作',
+s:5,o:5,d:5
+},
+
+{
+title:'阅读奖励反馈机制缺失',
+effect:'儿童持续阅读积极性下降',
+s:5,o:5,d:5
+},
+
+{
+title:'图书归还提醒机制单一',
+effect:'读者超期未归还图书',
+s:5,o:5,d:5
+}
+
+]
+
+}
+
+},
+
+computed:{
+
+lowRisk(){
+return this.questions.filter(q=>this.calcRPN(q)<100).length
+},
+
+midRisk(){
+return this.questions.filter(q=>this.calcRPN(q)>=100 && this.calcRPN(q)<300).length
+},
+
+highRisk(){
+return this.questions.filter(q=>this.calcRPN(q)>=300).length
+}
+
+},
+
+methods:{
+
+calcRPN(q){
+return q.s*q.o*q.d
+},
+
+riskClass(rpn){
+
+if(rpn<100){
+return 'badge-low'
+}
+
+if(rpn<300){
+return 'badge-mid'
+}
+
+return 'badge-high'
+
+},
+
+exportExcel(){
+
+const data=this.questions.map((q,index)=>({
+
+序号:index+1,
+失效模式:q.title,
+失效影响:q.effect,
+严重度S:q.s,
+发生度O:q.o,
+探测度D:q.d,
+RPN:this.calcRPN(q)
+
+}))
+
+data.push({
+
+序号:'',
+失效模式:'开放建议',
+失效影响:this.suggestion,
+严重度S:'',
+发生度O:'',
+探测度D:'',
+RPN:''
+
+})
+
+const ws=XLSX.utils.json_to_sheet(data)
+
+const wb=XLSX.utils.book_new()
+
+XLSX.utils.book_append_sheet(wb,ws,'FMEA评估数据')
+
+XLSX.writeFile(wb,'儿童图书馆FMEA风险评估.xlsx')
+
+}
+
+}
+
+}).mount('#app')
+
+</script>
+
+</body>
+</html>
